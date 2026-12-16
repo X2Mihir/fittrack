@@ -1,4 +1,4 @@
-const CACHE_NAME = 'fittrack-v2';
+const CACHE_NAME = 'fittrack-v3';
 const MEDIA_CACHE = 'fittrack-hd-media-v1';
 const APP_SHELL = [
   './',
@@ -13,7 +13,20 @@ self.addEventListener('install', (event) => {
   event.waitUntil(
     caches
       .open(CACHE_NAME)
-      .then((cache) => cache.addAll(APP_SHELL))
+      .then(async (cache) => {
+        await cache.addAll(APP_SHELL).catch(() => undefined);
+        try {
+          const manifestRes = await fetch('./precache-manifest.json', { cache: 'no-cache' });
+          if (manifestRes.ok) {
+            const files = await manifestRes.json();
+            if (Array.isArray(files) && files.length > 0) {
+              await cache.addAll(files);
+            }
+          }
+        } catch {
+          // ignore precache manifest fetch failure during local dev
+        }
+      })
       .then(() => self.skipWaiting())
       .catch(() => self.skipWaiting())
   );
